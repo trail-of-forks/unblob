@@ -1,7 +1,9 @@
 #!/bin/sh -xeu
 
 apt-get update
-apt-get upgrade -y
+if [ "${1:-}" != "--skip-upgrade" ]; then
+    apt-get upgrade -y
+fi
 
 apt-get install --no-install-recommends -y \
     android-sdk-libsparse-utils \

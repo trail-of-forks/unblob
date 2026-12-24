@@ -19,7 +19,8 @@ runs:
   steps:
     - if: inputs.install-test-deps == 'true'
       name: Install 3rd party dependencies
-      run: sudo ./install-deps.sh
+      # Upgrading unrelated runner packages can restart system services.
+      run: sudo ./install-deps.sh --skip-upgrade
       shell: bash
 
     - name: Setup sccache # for speeding up Rust builds
