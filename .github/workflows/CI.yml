@@ -548,7 +548,7 @@ jobs:
   release:
     name: Release
     runs-on: ubuntu-latest
-    if: ${{ startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch' }}
+    if: github.repository == 'onekey-sec/unblob' && (startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch')
     needs:
       - run_python_tests
       - run_rust_tests
@@ -587,7 +587,7 @@ jobs:
 
   publish-to-pypi:
     name: Publish distribution to PyPI
-    if: startsWith(github.ref, 'refs/tags/')
+    if: github.repository == 'onekey-sec/unblob' && startsWith(github.ref, 'refs/tags/')
     needs:
       - run_python_tests
       - run_rust_tests
@@ -614,7 +614,7 @@ jobs:
 
   publish-to-testpypi:
     name: Publish distribution to TestPyPI
-    if: github.event_name == 'workflow_dispatch' && inputs.test_release
+    if: github.repository == 'onekey-sec/unblob' && github.event_name == 'workflow_dispatch' && inputs.test_release
     needs:
       - run_python_tests
       - run_rust_tests
