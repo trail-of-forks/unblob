@@ -261,8 +261,6 @@ jobs:
       fail-fast: false
       matrix:
         platform:
-          - runner: macos-15-intel
-            target: x86_64
           - runner: macos-15
             target: aarch64
     steps:
