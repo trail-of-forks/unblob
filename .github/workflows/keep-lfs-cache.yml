@@ -1,0 +1,39 @@
+name: Keep LFS cache warm
+
+on:
+  schedule:
+    # Monday and Thursday UTC, within the seven-day idle limit.
+    - cron: "17 4 * * 1,4"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  restore:
+    if: github.repository != 'onekey-sec/unblob' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GIT_LFS_SKIP_SMUDGE: "1"
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+          lfs: false
+
+      # Match setup-git-lfs without pulling fixtures or saving a cache on a miss.
+      - name: List fixture objects
+        shell: bash
+        run: git lfs ls-files -l | cut -d' ' -f1 | sort > .git/lfs-assets-id
+
+      - name: Restore the current fixture cache
+        id: restore
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: .git/lfs
+          key: lfs-${{ hashFiles('.git/lfs-assets-id') }}
+
+      - name: Report a cache miss
+        if: steps.restore.outputs.cache-hit != 'true'
+        run: echo "::notice::No matching fixture cache. The next test run can populate it."
