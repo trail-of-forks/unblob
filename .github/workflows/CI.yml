@@ -152,6 +152,7 @@ jobs:
         with:
           tool: "cargo"
           output-file-path: bench.txt
+          external-data-json-path: ${{ runner.temp }}/benchmark.json
           summary-always: true
           comment-on-alert: true
           github-token: ${{ secrets.GITHUB_TOKEN }}
