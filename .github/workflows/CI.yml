@@ -159,7 +159,6 @@ jobs:
 
   build_linux_wheels:
     name: Build wheels (linux)
-    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || contains(github.event.*.labels.*.name, 'dependencies')
     needs: [check_pre_commit]
     strategy:
       fail-fast: false
