@@ -20,7 +20,7 @@ permissions:
   contents: read
 
 env:
-  DOCKER_IMAGE: ghcr.io/onekey-sec/unblob
+  DOCKER_IMAGE: ghcr.io/${{ github.repository }}
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
@@ -327,7 +327,10 @@ jobs:
 
   build-image:
     name: Build Docker image
-    if: &publish-image github.repository == 'onekey-sec/unblob' && github.event_name == 'push'
+    if: &publish-image >-
+      github.event_name == 'push' &&
+      (github.repository == 'onekey-sec/unblob' ||
+       (github.ref == 'refs/heads/main' && vars.PUBLISH_DOCKER_IMAGE == 'true'))
     needs: [build_linux_wheels, check_documentation, run_python_tests, run_rust_tests, build_macos_wheels, build_sdist]
     permissions:
       contents: read
