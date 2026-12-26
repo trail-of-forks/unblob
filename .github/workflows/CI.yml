@@ -512,8 +512,16 @@ jobs:
 
       - name: Create manifest list and push
         working-directory: /tmp/digests
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          mapfile -t tags < <(jq -r '.tags[] | "-t", .' <<< "$DOCKER_METADATA_OUTPUT_JSON")
+          if [[ "${GITHUB_REPOSITORY,,}" == onekey-sec/unblob ]]; then
+            mapfile -t tags < <(jq -r '.tags[] | "-t", .' <<< "$DOCKER_METADATA_OUTPUT_JSON")
+          else
+            tip=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+            test "$tip" = "$GITHUB_SHA"
+            tags=(-t "$DOCKER_IMAGE:sha-$GITHUB_SHA")
+          fi
           digests=(*)
           test "${#digests[@]}" -eq 2
           docker buildx imagetools create --metadata-file /tmp/image-metadata.json \
@@ -524,6 +532,7 @@ jobs:
         run: |
           digest=$(jq -er '."containerimage.descriptor".digest' /tmp/image-metadata.json)
           echo "ref=${DOCKER_IMAGE}@${digest}" >> "$GITHUB_OUTPUT"
+          echo "$DOCKER_IMAGE@$digest" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Docker container vulnerability scan
         id: scan
@@ -540,8 +549,19 @@ jobs:
           sarif_file: ${{ steps.scan.outputs.sarif }}
 
       - name: Inspect image
+        run: docker buildx imagetools inspect "${{ steps.image.outputs.ref }}"
+
+      - name: Promote the current main image to latest
+        if: github.repository != 'onekey-sec/unblob'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IMAGE: ${{ steps.image.outputs.ref }}
         run: |
-          docker buildx imagetools inspect ${{ env.DOCKER_IMAGE }}:${{ steps.meta.outputs.version }}
+          tip=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          [[ "$tip" == "$GITHUB_SHA" ]] || exit 0
+          docker buildx imagetools create --metadata-file /tmp/latest.json -t "$DOCKER_IMAGE:latest" "$IMAGE"
+          digest=$(jq -er '."containerimage.descriptor".digest' /tmp/latest.json)
+          test "$DOCKER_IMAGE@$digest" = "$IMAGE"
 
   release:
     name: Release
